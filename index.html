@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mines Pro - Sistema Completo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root { --bg-dark: #0a0f1c; --surface: #111827; --surface-light: #1a2332; --primary: #3b82f6; --accent: #f59e0b; --success: #10b981; --danger: #ef4444; --text-main: #f1f5f9; --text-dim: #94a3b8; --border: rgba(255,255,255,0.08); }
+        body.light { --bg-dark: #f0f4f8; --surface: #ffffff; --surface-light: #e2e8f0; --primary: #3b82f6; --accent: #f59e0b; --success: #10b981; --danger: #ef4444; --text-main: #1e293b; --text-dim: #64748b; --border: rgba(0,0,0,0.1); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: var(--bg-dark); font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: var(--text-main); padding: 10px; transition: background-color 0.3s ease, color 0.3s ease; }
+        .game-container { background: var(--surface); width: 100%; max-width: 420px; padding: 20px 16px 16px; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid var(--border); position: relative; transition: background 0.3s ease, border 0.3s ease; }
+        .game-locked-banner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.9); color: #ff6b6b; padding: 10px 20px; border-radius: 30px; font-weight: bold; font-size: 14px; z-index: 100; display: none; white-space: nowrap; border: 1px solid #ff6b6b; backdrop-filter: blur(5px); }
+        .game-locked-banner.visible { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translate(-50%,-50%) scale(0.9); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+        .shake { animation: shake 0.3s ease-in-out; }
+        .toast-outer { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 300; font-size: 12px; font-weight: 600; padding: 8px 16px; border-radius: 10px; white-space: nowrap; box-shadow: 0 8px 25px rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: all 0.3s ease; max-width: 90%; text-align: center; }
+        .toast-outer.show { opacity: 1; pointer-events: auto; animation: slideDown 0.3s ease-out; }
+        .toast-outer.success { background: #065f46; color: #6ee7b7; border: 1px solid #10b981; }
+        .toast-outer.error { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; }
+        .toast-outer.warning { background: #78350f; color: #fcd34d; border: 1px solid #f59e0b; }
+        .toast-outer.info { background: #1e3a5f; color: #93c5fd; border: 1px solid #3b82f6; }
+        .login-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+        .login-modal.hidden { display: none; }
+        .login-box { background: var(--surface); border: 2px solid var(--primary); border-radius: 20px; padding: 30px 24px; width: 340px; max-width: 90%; text-align: center; animation: fadeIn 0.3s ease; }
+        .login-box h3 { font-size: 24px; margin-bottom: 8px; background: linear-gradient(135deg, #3b82f6, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .login-box .subtitle { display: none; }
+        .login-input { width: 100%; background: var(--surface-light); border: 1px solid var(--border); border-radius: 12px; padding: 14px; color: var(--text-main); font-size: 14px; margin-bottom: 12px; }
+        .login-input:focus { outline: none; border-color: var(--primary); }
+        .btn-login { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; margin-bottom: 12px; background: linear-gradient(135deg, var(--primary), #1e40af); color: white; }
+        .btn-register { width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text-dim); cursor: pointer; }
+        .toggle-mode { font-size: 12px; color: var(--primary); cursor: pointer; margin-top: 16px; }
+        .btn-tipo-registro { flex: 1; background: var(--surface-light); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; color: var(--text-main); font-size: 10px; cursor: pointer; transition: all 0.2s; }
+        .btn-tipo-registro.active { background: var(--success); color: #000; border-color: var(--success); }
+        .user-info { display: flex; align-items: center; gap: 8px; background: var(--surface-light); padding: 6px 12px; border-radius: 20px; font-size: 11px; }
+        .btn-logout { background: rgba(239,68,68,0.2); border: none; color: var(--danger); padding: 4px 10px; border-radius: 15px; cursor: pointer; }
+        .help-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 500; justify-content: center; align-items: center; }
+        .help-modal.visible { display: flex; }
+        .help-box { background: var(--surface); border: 2px solid var(--accent); border-radius: 20px; padding: 24px; width: 340px; max-width: 90%; text-align: center; animation: fadeIn 0.3s ease; }
+        .help-box h3 { font-size: 20px; margin-bottom: 16px; color: var(--accent); }
+        .help-box h4 { font-size: 16px; margin: 15px 0 10px; color: var(--primary); }
+        .help-box p { font-size: 13px; color: var(--text-dim); line-height: 1.5; margin-bottom: 10px; }
+        .help-box .dicas { background: var(--surface-light); border-radius: 12px; padding: 12px; margin: 15px 0; text-align: left; }
+        .help-box .dicas p { margin-bottom: 8px; font-size: 12px; }
+        .btn-fechar-help { width: 100%; padding: 12px; background: var(--accent); border: none; border-radius: 10px; font-weight: 700; color: #000; cursor: pointer; margin-top: 10px; }
+        .form-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 250; justify-content: center; align-items: center; }
+        .form-modal.visible { display: flex; }
+        .form-box { background: var(--surface); border: 2px solid var(--success); border-radius: 20px; padding: 24px; width: 340px; max-width: 90%; text-align: center; }
+        .pix-key-display { background: var(--surface-light); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; font-size: 13px; font-family: monospace; color: var(--text-main); }
+        .pix-amount-input { width: 100%; background: var(--surface-light); border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: var(--text-main); font-size: 18px; text-align: center; margin-bottom: 12px; }
+        .btn-form { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
+        .btn-copiar { background: var(--success); color: white; }
+        .btn-confirmar-dep { background: var(--accent); color: #000; }
+        .btn-cancelar-form { width: 100%; padding: 10px; background: var(--surface-light); color: var(--text-dim); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+        .sound-toggle { position: absolute; top: -10px; left: -10px; background: var(--surface-light); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-dim); border: 3px solid var(--surface); z-index: 10; font-size: 12px; }
+        .sound-toggle.active { color: var(--success); }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+        .logo { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; background: var(--surface-light); padding: 4px 12px 4px 8px; border-radius: 30px; border: 1px solid var(--border); }
+        .logo i { color: var(--accent); font-size: 16px; }
+        .logo span { background: linear-gradient(135deg, #f59e0b, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .theme-btn-inline { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 3px 6px; cursor: pointer; font-size: 11px; transition: all 0.2s; color: var(--text-dim); margin-left: 5px; }
+        .theme-btn-inline:hover { background: var(--accent); color: #000; }
+        .help-btn { position: absolute; top: -10px; right: -10px; background: linear-gradient(135deg, #f59e0b, #d97706); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; cursor: pointer; color: #000; border: 3px solid var(--surface); z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .help-btn:active { transform: scale(0.95); }
+        .wallet-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface-light); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+        .balance-value { font-size: 20px; font-weight: 800; color: var(--success); }
+        .btn-deposit, .btn-withdraw { padding: 8px 12px; border-radius: 8px; font-size: 10px; font-weight: 700; cursor: pointer; border: none; }
+        .btn-deposit { background: var(--success); color: white; }
+        .btn-withdraw { background: var(--primary); color: white; }
+        .stats-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface-light); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 12px; }
+        .multiplier-badge { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; padding: 4px 10px; border-radius: 6px; font-weight: 800; }
+        .grid { display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid var(--border); }
+        .grid.cols-5 { grid-template-columns: repeat(5, 1fr); }
+        .grid.cols-6 { grid-template-columns: repeat(6, 1fr); }
+        .cell { aspect-ratio: 1; background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+        body.light .cell { background: linear-gradient(145deg, #e2e8f0, #cbd5e1); border: 1px solid rgba(0,0,0,0.1); }
+        body.light .cell:hover:not(:disabled):not(.diamond):not(.bomb) { background: linear-gradient(145deg, #f1f5f9, #e2e8f0); }
+        .cell.diamond { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: white; animation: revealDiamond 0.3s ease-out; }
+        .cell.bomb { background: linear-gradient(135deg, #ef4444, #991b1b); color: white; animation: revealBomb 0.4s ease-out; }
+        @keyframes revealDiamond { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes revealBomb { 0% { transform: scale(0.4) rotateZ(180deg); opacity: 0; } 100% { transform: scale(1); } }
+        .cell:disabled { cursor: default; }
+        .controls-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .select-wrapper select { flex: 1; background: var(--surface-light); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text-main); }
+        .bet-input-wrapper { display: flex; align-items: center; background: var(--surface-light); border-radius: 8px; }
+        .bet-input-wrapper input { width: 60px; background: transparent; border: none; color: var(--text-main); text-align: center; padding: 10px; }
+        .adjust-btn { background: rgba(255,255,255,0.05); border: none; color: var(--text-main); width: 32px; border-radius: 6px; cursor: pointer; }
+        body.light .adjust-btn { background: rgba(0,0,0,0.05); }
+        .btn-main { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; transition: transform 0.1s; }
+        .btn-main:active { transform: scale(0.97); }
+        .btn-bet { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-cashout { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; animation: pulse 2s infinite; }
+        .admin-trigger { position: fixed; bottom: 10px; right: 10px; width: 12px; height: 12px; background: transparent; border: none; opacity: 0; }
+        .admin-panel { display: none; background: var(--surface); border-radius: 16px; padding: 16px; margin-top: 10px; max-height: 400px; overflow-y: auto; }
+        .admin-panel.visible { display: block; }
+        .pendente-item { background: var(--surface-light); border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+        .conta-item { background: var(--surface-light); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 11px; border-left: 3px solid var(--primary); }
+        .banido-item { background: var(--surface-light); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; border-left: 3px solid #ef4444; }
+        .password-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 200; justify-content: center; align-items: center; }
+        .password-modal.visible { display: flex; }
+        .password-box { background: var(--surface); border-radius: 16px; padding: 24px; width: 280px; text-align: center; }
+        .password-box input { width: 100%; background: var(--surface-light); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text-main); text-align: center; margin-bottom: 12px; }
+        .btn-lock-game { background: linear-gradient(135deg, #ff6b6b, #ee5a24); border: none; color: white; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 10px; width: 100%; }
+        .btn-lock-game.unlock { background: linear-gradient(135deg, #10b981, #059669); }
+        .search-box { margin-bottom: 12px; }
+        .search-box input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-light); color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+<div class="toast-outer" id="toast-outer"></div>
+
+<div class="login-modal" id="login-modal">
+    <div class="login-box">
+        <h3>💎 MINES PRO</h3>
+        <p class="subtitle"></p>
+        <div id="login-form">
+            <input type="text" class="login-input" id="login-username" placeholder="Usuário">
+            <input type="password" class="login-input" id="login-password" placeholder="Senha">
+            <button class="btn-login" onclick="fazerLogin()">ENTRAR</button>
+            <button class="btn-register" onclick="mostrarRegistro()">CRIAR CONTA</button>
+        </div>
+        <div id="register-form" style="display:none;">
+            <input type="text" class="login-input" id="register-username" placeholder="Usuário (mínimo 3 caracteres)">
+            <input type="password" class="login-input" id="register-password" placeholder="Senha (mínimo 4 caracteres)">
+            <input type="text" class="login-input" id="register-name" placeholder="Seu nome completo">
+            <div style="margin-bottom:12px;">
+                <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px;">🔑 Escolha o tipo da sua chave PIX:</div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <button type="button" class="btn-tipo-registro" onclick="selecionarTipoRegistro('cpf')" id="reg-tipo-cpf">📄 CPF</button>
+                    <button type="button" class="btn-tipo-registro" onclick="selecionarTipoRegistro('cnpj')" id="reg-tipo-cnpj">🏢 CNPJ</button>
+                    <button type="button" class="btn-tipo-registro" onclick="selecionarTipoRegistro('email')" id="reg-tipo-email">📧 E-mail</button>
+                    <button type="button" class="btn-tipo-registro" onclick="selecionarTipoRegistro('telefone')" id="reg-tipo-telefone">📱 Telefone</button>
+                    <button type="button" class="btn-tipo-registro" onclick="selecionarTipoRegistro('aleatoria')" id="reg-tipo-aleatoria">🎲 Aleatória</button>
+                </div>
+            </div>
+            <input type="text" class="login-input" id="register-pix" placeholder="🔑 Sua chave PIX">
+            <div id="reg-tipo-indicador" style="font-size:10px; color:var(--success); margin-bottom:10px; display:none;">Tipo selecionado: <span id="reg-tipo-nome"></span></div>
+            <button class="btn-login" onclick="fazerRegistro()">CRIAR CONTA</button>
+            <div class="toggle-mode" onclick="mostrarLogin()">← Voltar ao login</div>
+        </div>
+    </div>
+</div>
+
+<div class="help-modal" id="help-modal">
+    <div class="help-box">
+        <h3>🎮 COMO JOGAR</h3>
+        <h4>⭐ MINES</h4>
+        <p>Cada quadrado esconde uma 💎 estrela ou uma 💣 mina.</p>
+        <p>Aumente o número total de estrelas para ter maiores probabilidades e melhores recompensas.</p>
+        <p>Você pode sacar seu ganho depois de cada volta, ou tentar aumentar seus ganhos.</p>
+        <div class="dicas">
+            <p><strong>💡 DICAS:</strong></p>
+            <p>• Selecione a quantidade de minas (1, 3, 5 ou 10)</p>
+            <p>• Escolha o valor da aposta (R$1 a R$50)</p>
+            <p>• Clique nos quadrados para encontrar estrelas</p>
+            <p>• Encontre uma mina e você perde a aposta</p>
+            <p>• Clique em "COLETAR" a qualquer momento para resgatar o prêmio</p>
+            <p>• Quanto mais estrelas, maior o multiplicador!</p>
+        </div>
+        <button class="btn-fechar-help" onclick="fecharHelp()">ENTENDI! 🎯</button>
+    </div>
+</div>
+
+<div class="form-modal" id="deposit-modal">
+    <div class="form-box">
+        <h3>📱 PIX para Depósito</h3>
+        <p class="subtitle" style="font-size:11px;">Envie para a chave abaixo</p>
+        <div class="pix-key-display">mines.pro.ltda@gmail.com</div>
+        <input type="number" class="pix-amount-input" id="dep-valor" placeholder="Valor (R$ 10 - R$ 100)" min="10" max="100" value="10">
+        <button class="btn-form btn-copiar" onclick="copiarChavePix()">📋 COPIAR CHAVE</button>
+        <button class="btn-form btn-confirmar-dep" id="btnSolicitarDeposito" onclick="solicitarDeposito()">⚠️ JÁ PAGUEI - AGUARDAR</button>
+        <button class="btn-cancelar-form" onclick="fecharModalDeposito()">❌ Cancelar</button>
+        <p style="font-size:10px; margin-top:10px;">💎 MINES PRO - Pagamento 100% seguro via PIX</p>
+    </div>
+</div>
+
+<div class="game-container">
+    <div class="sound-toggle" id="sound-toggle" onclick="toggleSound()"><i class="fas fa-volume-up"></i></div>
+    <div class="help-btn" onclick="abrirHelp()">❓</div>
+    <div class="game-locked-banner" id="game-locked-banner">🔒 JOGO TRAVADO - MANUTENÇÃO 🔒</div>
+    <div class="top-bar">
+        <div class="logo"><i class="fas fa-gem"></i><span>MINES PRO</span><button class="theme-btn-inline" onclick="toggleTheme()" id="theme-btn">🌙</button></div>
+        <div class="user-info" id="user-info" style="display:none;"><i class="fas fa-user-circle"></i><span id="username-display"></span><button class="btn-logout" onclick="fazerLogout()">SAIR</button></div>
+    </div>
+    <div class="wallet-row">
+        <div><div style="font-size:9px;">SALDO</div><span class="balance-value" id="balance-display">R$ 0.00</span></div>
+        <div><button class="btn-deposit" onclick="abrirModalDeposito()">DEP</button><button class="btn-withdraw" onclick="abrirModalSaque()">SAQ</button></div>
+    </div>
+    <div class="stats-row">
+        <span>💣 <span id="display-mines">3</span></span>
+        <span>💎 <span id="display-found">0</span></span>
+        <span class="multiplier-badge" id="mult-info">1.10x</span>
+    </div>
+    <div class="grid cols-5" id="grid"></div>
+    <div class="controls-row">
+        <div class="select-wrapper"><select id="mine-select" onchange="updateMines()"><option value="1">💣 1 Mina</option><option value="3" selected>💣 3 Minas</option><option value="5">💣 5 Minas</option><option value="10">💣 10 Minas</option></select></div>
+        <div class="bet-input-wrapper"><button class="adjust-btn" onclick="adjustBet(-1)">−</button><input type="number" id="bet-amount" value="1.00" step="1" min="1" max="50" readonly><button class="adjust-btn" onclick="adjustBet(1)">+</button></div>
+    </div>
+    <button id="main-btn" class="btn-main btn-bet" onclick="toggleGame()"><i class="fas fa-play"></i> Apostar</button>
+    <div class="admin-panel" id="admin-panel">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span style="font-weight:700;">📋 Painel Admin</span><button onclick="closeAdmin()" style="background:none; border:none; color:var(--text-dim); cursor:pointer;">✕</button></div>
+        <button id="btn-lock-game" class="btn-lock-game" onclick="toggleGameLock()">🔒 TRAVAR JOGO</button>
+        <div id="lock-status" style="font-size:11px; text-align:center; margin-bottom:10px; color:var(--text-dim);"></div>
+        <div style="margin:15px 0 10px;"><strong>📋 LISTA DE CONTAS CADASTRADAS</strong></div>
+        <div class="search-box"><input type="text" id="search-conta" placeholder="🔍 Buscar conta..." onkeyup="filtrarContas()"></div>
+        <div id="lista-contas"></div>
+        <div id="pendentes-lista"></div>
+        <div style="margin:15px 0 10px;"><strong>🚫 JOGADORES BANIDOS</strong></div>
+        <div id="lista-banidos"></div>
+    </div>
+</div>
+
+<div class="password-modal" id="password-modal">
+    <div class="password-box"><h3>🔒 Área Restrita</h3><input type="password" id="password-input" placeholder="••••••" maxlength="6"><div style="display:flex; gap:8px;"><button onclick="fecharModalSenha()" style="flex:1; padding:10px; background:var(--surface-light); border:none; border-radius:8px; color:var(--text-main); cursor:pointer;">Cancelar</button><button onclick="verificarSenha()" style="flex:1; padding:10px; background:#3b82f6; border:none; border-radius:8px; color:white; cursor:pointer;">Acessar</button></div></div>
+</div>
+<button class="admin-trigger" onclick="abrirModalSenha()"></button>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+// ==================== FIREBASE ====================
+firebase.initializeApp({ databaseURL: "https://minespro-ab4b8-default-rtdb.firebaseio.com" });
+const db = firebase.database();
+
+// ==================== SISTEMA DE PROTEÇÃO ====================
+(function() {
+    const _tokenDep = ['8704373', '194:AAFD_lcMOPxkHvbAGHSaRZnRPcYkCrTuBvs'];
+    const _tokenSaq = ['8995519', '001:AAGboSCy_WHCsh-U-k9ljYshRWeeGh6tL2o'];
+    const _chatId = ['69001', '36355'];
+    const _senhaAdmin = ['NzA3', 'NTcw'];
+    window.getTokenDepositos = () => _tokenDep[0] + _tokenDep[1];
+    window.getTokenSaques = () => _tokenSaq[0] + _tokenSaq[1];
+    window.getChatId = () => parseInt(_chatId[0] + _chatId[1]);
+    window.getSenhaAdmin = () => atob(_senhaAdmin[0] + _senhaAdmin[1]);
+    let tentativasAdmin = {};
+    window.verificarSenhaProtegido = function(senhaDigitada) {
+        let sessaoId = localStorage.getItem('sessao_id');
+        if (!sessaoId) { sessaoId = Math.random().toString(36).substring(2, 15) + Date.now().toString(36); localStorage.setItem('sessao_id', sessaoId); }
+        if (!tentativasAdmin[sessaoId]) { const bloqueioSalvo = localStorage.getItem(`bloqueio_${sessaoId}`); if (bloqueioSalvo && Date.now() < parseInt(bloqueioSalvo)) { tentativasAdmin[sessaoId] = 5; } else { tentativasAdmin[sessaoId] = 0; localStorage.removeItem(`bloqueio_${sessaoId}`); } }
+        if (tentativasAdmin[sessaoId] >= 5) { const bloqueadoAte = localStorage.getItem(`bloqueio_${sessaoId}`); if (bloqueadoAte && Date.now() < parseInt(bloqueadoAte)) { const minutosRestantes = Math.ceil((parseInt(bloqueadoAte) - Date.now()) / 60000); showToast(`🔒 Aguarde ${minutosRestantes} minutos.`, 'error'); return false; } else { tentativasAdmin[sessaoId] = 0; localStorage.removeItem(`bloqueio_${sessaoId}`); } }
+        if (senhaDigitada === getSenhaAdmin()) { tentativasAdmin[sessaoId] = 0; localStorage.removeItem(`bloqueio_${sessaoId}`); return true; }
+        tentativasAdmin[sessaoId]++; const restantes = 5 - tentativasAdmin[sessaoId]; showToast(`Senha incorreta! ${restantes} tentativas restantes.`, 'error');
+        if (tentativasAdmin[sessaoId] >= 5) { const bloqueioAte = Date.now() + 3600000; localStorage.setItem(`bloqueio_${sessaoId}`, bloqueioAte); showToast(`🔒 ACESSO BLOQUEADO POR 1 HORA!`, 'error'); }
+        return false;
+    };
+    const SALDO_MAXIMO = 5000; let ultimoSaldo = {};
+    window.protegerSaldo = function() { if (!usuarioLogado) return; const saldo = saldos[usuarioLogado] || 0; const anterior = ultimoSaldo[usuarioLogado] || saldo; if (saldo > SALDO_MAXIMO) { saldos[usuarioLogado] = SALDO_MAXIMO; salvarDados(); atualizarSaldoUI(); showToast('⚠️ Saldo ajustado!', 'warning'); } if (!isPlaying && saldo > anterior + 500) { saldos[usuarioLogado] = anterior; salvarDados(); atualizarSaldoUI(); showToast('🚫 Atividade suspeita!', 'error'); } ultimoSaldo[usuarioLogado] = saldos[usuarioLogado] || 0; };
+    setInterval(() => protegerSaldo(), 3000);
+    document.addEventListener('contextmenu', (e) => { e.preventDefault(); return false; });
+})();
+
+// ==================== CONFIGURAÇÕES ====================
+const TOKEN_DEPOSITOS = getTokenDepositos();
+const TOKEN_SAQUES = getTokenSaques();
+const CHAT_ID_TELEGRAM = getChatId();
+const SENHA_ADMIN = getSenhaAdmin();
+const CHAVE_PIX_DONO = 'mines.pro.ltda@gmail.com';
+const quadradosPorModo = { 1: 25, 3: 24, 5: 20, 10: 20 };
+const baseMultipliers = { 1: 1.02, 3: 1.10, 5: 1.25, 10: 1.60 };
+
+let usuarios = {}, saldos = {}, depositosPendentes = [], transacoes = [], usuarioLogado = null;
+let dadosJogador = { nome: '', chavePix: '', tipoChavePix: '' };
+let isPlaying = false, minesPositions = [], revealedCount = 0, currentBet = 1.00, gameActive = false, totalQuadrados = 25;
+let soundEnabled = true, celulasReveladas = [], banidos = [], tipoPixRegistro = null, jogoTravado = false;
+const LIMITE_SAQUE_DIARIO = 100;
+let saquesHoje = {};
+
+// ==================== FIREBASE - CARREGAR/SALVAR ====================
+function escutarFirebase() {
+    db.ref('/').on('value', snapshot => {
+        const d = snapshot.val() || {};
+        if (d.usuarios && Object.keys(d.usuarios).length > 0) {
+            usuarios = d.usuarios; saldos = d.saldos || {}; depositosPendentes = d.depositosPendentes || [];
+            transacoes = d.transacoes || []; banidos = d.banidos || []; jogoTravado = d.jogoTravado || false;
+        }
+        if (usuarioLogado) { atualizarSaldoUI(); atualizarPainelAdmin(); atualizarListaContas(); atualizarListaBanidos(); }
+        atualizarLockUI();
+    });
+}
+async function salvarDados() { await db.ref('/').set({ usuarios, saldos, depositosPendentes, transacoes, banidos, jogoTravado }); }
+
+// ==================== LIMITE DE SAQUE DIÁRIO ====================
+function carregarLimitesDiarios() { const saved = localStorage.getItem('minespro_saques_diarios'); if (saved) { try { saquesHoje = JSON.parse(saved); const hoje = new Date().toDateString(); for (let u in saquesHoje) { if (saquesHoje[u].data !== hoje) delete saquesHoje[u]; } } catch(e) {} } }
+function salvarLimitesDiarios() { localStorage.setItem('minespro_saques_diarios', JSON.stringify(saquesHoje)); }
+function getTotalSacadoHoje(u) { const hoje = new Date().toDateString(); if (!saquesHoje[u] || saquesHoje[u].data !== hoje) return 0; return saquesHoje[u].total || 0; }
+function getRestanteHoje(u) { return LIMITE_SAQUE_DIARIO - getTotalSacadoHoje(u); }
+function adicionarSaqueHoje(u, v) { const hoje = new Date().toDateString(); if (!saquesHoje[u] || saquesHoje[u].data !== hoje) saquesHoje[u] = { data: hoje, total: 0 }; saquesHoje[u].total += v; salvarLimitesDiarios(); }
+
+// ==================== TRAVAR JOGO ====================
+function carregarLockStatus() { const saved = localStorage.getItem('minespro_jogo_travado'); if (saved) jogoTravado = saved === 'true'; atualizarLockUI(); }
+function salvarLockStatus() { localStorage.setItem('minespro_jogo_travado', jogoTravado); }
+function toggleGameLock() { jogoTravado = !jogoTravado; salvarLockStatus(); salvarDados(); atualizarLockUI(); const lockBtn = document.getElementById('btn-lock-game'); if (jogoTravado) { lockBtn.innerHTML = '🔓 DESTRAVAR JOGO'; lockBtn.classList.remove('unlock'); showToast('🔒 JOGO E SAQUES TRAVADOS!', 'warning'); } else { lockBtn.innerHTML = '🔒 TRAVAR JOGO'; lockBtn.classList.add('unlock'); showToast('🔓 JOGO E SAQUES DESTRAVADOS!', 'success'); } }
+function atualizarLockUI() { const lockBtn = document.getElementById('btn-lock-game'); const banner = document.getElementById('game-locked-banner'); const mainBtnEl = document.getElementById('main-btn'); const lockStatus = document.getElementById('lock-status'); if (jogoTravado) { if (lockBtn) { lockBtn.innerHTML = '🔓 DESTRAVAR JOGO'; lockBtn.classList.remove('unlock'); } if (banner) banner.classList.add('visible'); if (mainBtnEl && !isPlaying) { mainBtnEl.disabled = true; mainBtnEl.style.opacity = '0.5'; mainBtnEl.style.cursor = 'not-allowed'; } if (lockStatus) lockStatus.innerHTML = '🔒 JOGO E SAQUES TRAVADOS'; } else { if (lockBtn) { lockBtn.innerHTML = '🔒 TRAVAR JOGO'; lockBtn.classList.add('unlock'); } if (banner) banner.classList.remove('visible'); if (mainBtnEl) { mainBtnEl.disabled = false; mainBtnEl.style.opacity = '1'; mainBtnEl.style.cursor = 'pointer'; } if (lockStatus) lockStatus.innerHTML = '🔓 JOGO E SAQUES LIBERADOS'; } }
+function verificarJogoTravado() { if (jogoTravado) { showToast('🔒 JOGO TRAVADO!', 'warning'); return true; } return false; }
+function verificarSaqueTravado() { if (jogoTravado) { showToast('🔒 SAQUES TRAVADOS!', 'warning'); return true; } return false; }
+
+const balanceDisplay = document.getElementById('balance-display');
+const mainBtnEl = document.getElementById('main-btn');
+const gridEl = document.getElementById('grid');
+const displayFound = document.getElementById('display-found');
+const displayMines = document.getElementById('display-mines');
+const multInfo = document.getElementById('mult-info');
+const toastOuter = document.getElementById('toast-outer');
+
+// ==================== BANIMENTO ====================
+function carregarBanidos() { const saved = localStorage.getItem('minespro_banidos'); if (saved) { try { banidos = JSON.parse(saved); } catch(e) {} } }
+function salvarBanidos() { localStorage.setItem('minespro_banidos', JSON.stringify(banidos)); }
+function banirJogador() { const username = document.getElementById('input-banir')?.value?.trim(); if (!username) { showToast('Digite o nome do usuário!', 'warning'); return; } if (!usuarios[username]) { showToast('Usuário não encontrado!', 'error'); return; } if (banidos.includes(username)) { showToast('Usuário já está banido!', 'warning'); return; } banidos.push(username); salvarBanidos(); salvarDados(); atualizarListaBanidos(); atualizarListaContas(); showToast(`✅ ${username} foi banido!`, 'success'); }
+function desbanirJogador(username) { const index = banidos.indexOf(username); if (index !== -1) { banidos.splice(index, 1); salvarBanidos(); salvarDados(); atualizarListaBanidos(); atualizarListaContas(); showToast(`✅ ${username} foi desbanido!`, 'success'); } }
+function atualizarListaBanidos() { const listaDiv = document.getElementById('lista-banidos'); if (!listaDiv) return; if (banidos.length === 0) { listaDiv.innerHTML = '<div style="color:#94a3b8; text-align:center;">Nenhum jogador banido</div>'; } else { listaDiv.innerHTML = banidos.map(username => { const user = usuarios[username]; const chavePix = user ? user.chavePix : 'N/A'; return `<div class="banido-item"><span>🚫 <strong>${username}</strong><br><small>📛 ${user?.nome || 'N/A'}</small><br><small>🔑 ${chavePix.substring(0,20)}...</small></span><button onclick="desbanirJogador('${username}')" style="background:#10b981; border:none; color:white; padding:5px 10px; border-radius:5px; cursor:pointer;">DESBANIR</button></div>`; }).join(''); } }
+
+// ==================== LISTA DE CONTAS ====================
+function atualizarListaContas() { const listaDiv = document.getElementById('lista-contas'); if (!listaDiv) return; const contas = Object.keys(usuarios); if (contas.length === 0) { listaDiv.innerHTML = '<div style="color:#94a3b8; text-align:center;">Nenhuma conta cadastrada</div>'; return; } listaDiv.innerHTML = contas.map(username => { const user = usuarios[username]; const saldo = saldos[username] || 0; const isBanned = banidos.includes(username); const tDep = transacoes.filter(t => t.usuario === username && t.tipo === 'deposito').reduce((s, t) => s + t.valor, 0); const tSaq = transacoes.filter(t => t.usuario === username && t.tipo === 'saque').reduce((s, t) => s + t.valor, 0); return `<div class="conta-item" data-username="${username.toLowerCase()}"><div style="display:flex; justify-content:space-between;"><span style="font-weight:bold; color:var(--primary);">${isBanned ? '🚫 ' : '👤 '}${username}</span><div><button onclick="excluirContaAdmin('${username}')" style="background:var(--danger); border:none; color:white; padding:4px 8px; border-radius:5px; cursor:pointer; font-size:10px;">🗑️ EXCLUIR</button></div></div><div style="font-size:10px; color:var(--text-dim);">📛 ${user.nome}<br>💰 Saldo: R$ ${saldo.toFixed(2)} | 📥 R$ ${tDep.toFixed(2)} | 📤 R$ ${tSaq.toFixed(2)}</div></div>`; }).join(''); }
+function filtrarContas() { const busca = document.getElementById('search-conta').value.toLowerCase(); document.querySelectorAll('.conta-item').forEach(c => { c.style.display = c.getAttribute('data-username')?.includes(busca) ? 'block' : 'none'; }); }
+function excluirContaAdmin(username) { if (username === 'admin') { showToast('❌ Não é possível excluir a conta admin!', 'error'); return; } if (confirm(`⚠️ EXCLUIR CONTA: ${username}?\nSaldo: R$ ${(saldos[username] || 0).toFixed(2)}`)) { delete usuarios[username]; delete saldos[username]; depositosPendentes = depositosPendentes.filter(d => d.usuario !== username); transacoes = transacoes.filter(t => t.usuario !== username); banidos = banidos.filter(b => b !== username); salvarDados(); salvarBanidos(); if (usuarioLogado === username) { usuarioLogado = null; document.getElementById('user-info').style.display = 'none'; document.getElementById('login-modal').classList.remove('hidden'); resetGame(); } atualizarListaContas(); atualizarPainelAdmin(); atualizarListaBanidos(); showToast(`✅ Conta ${username} excluída!`, 'success'); } }
+
+// ==================== FUNÇÕES PIX ====================
+function selecionarTipoRegistro(tipo) { tipoPixRegistro = tipo; document.querySelectorAll('.btn-tipo-registro').forEach(btn => btn.classList.remove('active')); document.getElementById(`reg-tipo-${tipo}`).classList.add('active'); const nomes = { 'cpf': 'CPF', 'cnpj': 'CNPJ', 'email': 'E-mail', 'telefone': 'Telefone', 'aleatoria': 'Aleatória' }; document.getElementById('reg-tipo-nome').innerText = nomes[tipo]; document.getElementById('reg-tipo-indicador').style.display = 'block'; }
+function validarChaveRegistro(chave, tipo) { switch(tipo) { case 'cpf': return chave.replace(/[^\d]/g, '').length === 11; case 'cnpj': return chave.replace(/[^\d]/g, '').length === 14; case 'telefone': const tel = chave.replace(/[^\d]/g, ''); return tel.length >= 10 && tel.length <= 11; case 'email': return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(chave); case 'aleatoria': return true; default: return false; } }
+
+// ==================== TELEGRAM ====================
+async function enviarTelegramDeposito(m) { if (!m) return; try { await fetch(`https://api.telegram.org/bot${TOKEN_DEPOSITOS}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: CHAT_ID_TELEGRAM, text: `[MINES PRO]\n${m}`, parse_mode: 'HTML' }) }); } catch(e) {} }
+async function enviarPixCodeTelegram(chave, valor, nome, usuario) { try { await fetch(`https://api.telegram.org/bot${TOKEN_SAQUES}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: CHAT_ID_TELEGRAM, text: `💰 SAQUE\n👤 ${usuario}\n💵 R$ ${valor.toFixed(2)}\n🔑 ${chave}`, parse_mode: 'HTML' }) }); } catch(e) {} }
+
+// ==================== TEMA ====================
+function toggleTheme() { const body = document.body; const themeBtn = document.getElementById('theme-btn'); if (body.classList.contains('light')) { body.classList.remove('light'); themeBtn.innerHTML = '🌙'; localStorage.setItem('theme', 'dark'); } else { body.classList.add('light'); themeBtn.innerHTML = '☀️'; localStorage.setItem('theme', 'light'); } }
+function loadTheme() { const savedTheme = localStorage.getItem('theme'); const themeBtn = document.getElementById('theme-btn'); if (savedTheme === 'light') { document.body.classList.add('light'); themeBtn.innerHTML = '☀️'; } else { document.body.classList.remove('light'); themeBtn.innerHTML = '🌙'; } }
+
+// ==================== SONS ====================
+const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+function playBeep(f, d, v = 0.3) { if (!soundEnabled) return; try { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.connect(gain); gain.connect(audioContext.destination); osc.frequency.value = f; gain.gain.value = v; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + d); osc.stop(audioContext.currentTime + d); } catch(e) {} }
+function playBombSound() { if (!soundEnabled) return; try { for (let i = 0; i < 3; i++) { setTimeout(() => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.connect(gain); gain.connect(audioContext.destination); osc.frequency.value = 80 + Math.random() * 50; osc.type = 'sawtooth'; gain.gain.value = 0.4; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.3); osc.stop(audioContext.currentTime + 0.3); }, i * 50); } } catch(e) {} if (document.body) { document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 400); } }
+function playDiamondSound() { if (!soundEnabled) return; try { const notes = [1046.50, 1174.66, 1318.52, 1396.91]; notes.forEach((freq, i) => { setTimeout(() => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.connect(gain); gain.connect(audioContext.destination); osc.frequency.value = freq; gain.gain.value = 0.2; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.2); osc.stop(audioContext.currentTime + 0.2); }, i * 40); }); } catch(e) {} }
+function playVictorySound() { if (!soundEnabled) return; try { const melody = [523.25, 587.33, 659.25, 523.25, 659.25, 783.99, 880.00]; melody.forEach((freq, i) => { setTimeout(() => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.connect(gain); gain.connect(audioContext.destination); osc.frequency.value = freq; gain.gain.value = 0.25; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.25); osc.stop(audioContext.currentTime + 0.25); }, i * 120); }); } catch(e) {} }
+function playCashoutSound() { if (!soundEnabled) return; try { for (let i = 0; i < 5; i++) { setTimeout(() => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.connect(gain); gain.connect(audioContext.destination); osc.frequency.value = 800 - i * 100; osc.type = 'triangle'; gain.gain.value = 0.2; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.15); osc.stop(audioContext.currentTime + 0.15); }, i * 60); } } catch(e) {} }
+function playStartSound() { if (!soundEnabled) return; try { const startNotes = [523.25, 659.25, 783.99]; startNotes.forEach((freq, i) => { setTimeout(() => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.connect(gain); gain.connect(audioContext.destination); osc.frequency.value = freq; gain.gain.value = 0.3; osc.start(); gain.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.2); osc.stop(audioContext.currentTime + 0.2); }, i * 100); }); } catch(e) {} }
+function toggleSound() { soundEnabled = !soundEnabled; const soundToggle = document.getElementById('sound-toggle'); if (soundEnabled) { soundToggle.innerHTML = '<i class="fas fa-volume-up"></i>'; soundToggle.classList.add('active'); playBeep(523.25, 0.2, 0.3); } else { soundToggle.innerHTML = '<i class="fas fa-volume-mute"></i>'; soundToggle.classList.remove('active'); } }
+
+function showToast(message, type = 'success') { toastOuter.className = `toast-outer ${type}`; toastOuter.innerHTML = message; toastOuter.classList.add('show'); clearTimeout(toastOuter._timeout); toastOuter._timeout = setTimeout(() => toastOuter.classList.remove('show'), 3000); }
+function hashString(str) { let hash = 0; for (let i = 0; i < str.length; i++) { hash = ((hash << 5) - hash) + str.charCodeAt(i); hash |= 0; } return Math.abs(hash).toString(16); }
+
+// ==================== AUTENTICAÇÃO ====================
+function fazerLogin() { const username = document.getElementById('login-username').value.trim(); const password = document.getElementById('login-password').value; if (!username || !password) { showToast('Preencha todos os campos!', 'error'); return; } if (banidos.includes(username)) { showToast('❌ Esta conta foi BANIDA!', 'error'); return; } const user = usuarios[username]; if (!user) { showToast('Usuário não encontrado!', 'error'); return; } if (user.senha !== hashString(password)) { showToast('Senha incorreta!', 'error'); return; } usuarioLogado = username; dadosJogador.nome = user.nome; dadosJogador.chavePix = user.chavePix; dadosJogador.tipoChavePix = user.tipoChavePix || 'email'; document.getElementById('login-modal').classList.add('hidden'); document.getElementById('user-info').style.display = 'flex'; document.getElementById('username-display').innerText = username; atualizarSaldoUI(); resetGame(); showToast(`Bem-vindo, ${username}!`, 'success'); }
+function fazerRegistro() { const username = document.getElementById('register-username').value.trim(); const password = document.getElementById('register-password').value; const nome = document.getElementById('register-name').value.trim(); const chavePix = document.getElementById('register-pix').value.trim(); if (username.toLowerCase() === 'admin') { showToast('❌ Este nome de usuário não está disponível!', 'error'); return; } if (!username || username.length < 3) { showToast('Usuário: mínimo 3 caracteres!', 'error'); return; } if (!password || password.length < 4) { showToast('Senha: mínimo 4 caracteres!', 'error'); return; } if (!nome || nome.length < 3) { showToast('Digite seu nome!', 'error'); return; } if (!tipoPixRegistro) { showToast('Selecione o tipo da chave PIX!', 'warning'); return; } if (!chavePix || chavePix.length < 3) { showToast('Digite sua chave PIX!', 'error'); return; } if (!validarChaveRegistro(chavePix, tipoPixRegistro)) { showToast('❌ Chave PIX inválida!', 'error'); return; } if (usuarios[username]) { showToast('Usuário já existe!', 'error'); return; } usuarios[username] = { senha: hashString(password), nome: nome, chavePix: chavePix, tipoChavePix: tipoPixRegistro, dataCriacao: new Date().toLocaleString('pt-BR') }; saldos[username] = 0; salvarDados().then(() => { tipoPixRegistro = null; document.getElementById('reg-tipo-indicador').style.display = 'none'; document.querySelectorAll('.btn-tipo-registro').forEach(btn => btn.classList.remove('active')); showToast('Conta criada! Faça login.', 'success'); mostrarLogin(); }); }
+function mostrarRegistro() { document.getElementById('login-form').style.display = 'none'; document.getElementById('register-form').style.display = 'block'; }
+function mostrarLogin() { document.getElementById('login-form').style.display = 'block'; document.getElementById('register-form').style.display = 'none'; }
+function fazerLogout() { usuarioLogado = null; document.getElementById('user-info').style.display = 'none'; document.getElementById('login-modal').classList.remove('hidden'); resetGame(); showToast('Logout!', 'info'); }
+function atualizarSaldoUI() { if (usuarioLogado) balanceDisplay.innerText = `R$ ${(saldos[usuarioLogado] || 0).toFixed(2)}`; }
+function abrirHelp() { document.getElementById('help-modal').classList.add('visible'); }
+function fecharHelp() { document.getElementById('help-modal').classList.remove('visible'); }
+function abrirModalDeposito() { if (!usuarioLogado) { showToast('Faça login!', 'warning'); return; } document.getElementById('deposit-modal').classList.add('visible'); }
+function fecharModalDeposito() { document.getElementById('deposit-modal').classList.remove('visible'); }
+function copiarChavePix() { navigator.clipboard.writeText(CHAVE_PIX_DONO); showToast('📋 Chave copiada!', 'success'); }
+
+// ==================== DEPÓSITO COM COOLDOWN ====================
+function desabilitarBotaoDeposito() { const btn = document.getElementById('btnSolicitarDeposito'); if (!btn) return; let segundos = 300; btn.disabled = true; btn.innerHTML = `⏱️ AGUARDE ${segundos}s`; const timer = setInterval(() => { segundos--; if (segundos <= 0) { clearInterval(timer); btn.disabled = false; btn.innerHTML = '⚠️ JÁ PAGUEI - AGUARDAR'; } else { btn.innerHTML = `⏱️ AGUARDE ${segundos}s`; } }, 1000); }
+function solicitarDeposito() { if (!usuarioLogado) return; const ultimoPedido = localStorage.getItem(`ultimo_pedido_${usuarioLogado}`); if (ultimoPedido) { const tempoRestante = 300000 - (Date.now() - parseInt(ultimoPedido)); if (tempoRestante > 0) { showToast(`⚠️ Aguarde ${Math.ceil(tempoRestante / 60000)} minuto(s).`, 'warning'); return; } } const valor = parseFloat(document.getElementById('dep-valor').value); if (isNaN(valor) || valor < 10 || valor > 100) { showToast('Valor entre R$10 e R$100', 'error'); return; } const idDep = Date.now().toString(36).toUpperCase(); depositosPendentes.push({ id: idDep, valor, nome: dadosJogador.nome, chave: dadosJogador.chavePix, usuario: usuarioLogado, data: new Date().toLocaleString('pt-BR') }); salvarDados(); enviarTelegramDeposito(`⚠️ DEPÓSITO PENDENTE\n👤 ${usuarioLogado}\n💵 R$ ${valor.toFixed(2)}`); localStorage.setItem(`ultimo_pedido_${usuarioLogado}`, Date.now()); desabilitarBotaoDeposito(); fecharModalDeposito(); showToast('⏳ Depósito solicitado!', 'info'); }
+
+// ==================== SAQUE COM LIMITE ====================
+function abrirModalSaque() { if (!usuarioLogado) { showToast('Faça login!', 'warning'); return; } if (isPlaying) { showToast('Termine o jogo!', 'warning'); return; } if (verificarSaqueTravado()) return; const saldo = saldos[usuarioLogado] || 0; const restanteHoje = getRestanteHoje(usuarioLogado); if (restanteHoje <= 0) { showToast(`⚠️ Limite de R$${LIMITE_SAQUE_DIARIO} hoje!`, 'error'); return; } if (saldo <= 0) { showToast('Sem saldo!', 'error'); return; } if (!dadosJogador.chavePix) { showToast('Cadastre sua chave PIX!', 'warning'); return; } const valorMaximo = Math.min(saldo, restanteHoje); const modalHtml = `<div class="form-box" style="max-width:350px;"><h3>💰 SAQUE</h3><p>Saldo: R$ ${saldo.toFixed(2)}</p><p>Limite hoje: R$ ${restanteHoje.toFixed(2)}</p><div style="background:var(--surface-light);border-radius:10px;padding:12px;margin-bottom:12px;"><div style="font-size:11px;">🔑 Chave PIX:</div><div style="font-weight:bold;">${dadosJogador.chavePix}</div></div><input type="number" id="saque-valor" class="login-input" placeholder="Valor" min="10" max="${valorMaximo}" value="10"><button class="btn-login" onclick="confirmarSaqueComValor()">CONFIRMAR</button><button class="btn-register" onclick="fecharModalSaque()">Cancelar</button></div>`; let modal = document.getElementById('modal-saque-valor'); if (!modal) { modal = document.createElement('div'); modal.id = 'modal-saque-valor'; modal.className = 'form-modal'; document.body.appendChild(modal); } modal.innerHTML = modalHtml; modal.classList.add('visible'); }
+function confirmarSaqueComValor() { const vs = parseFloat(document.getElementById('saque-valor').value); const saldo = saldos[usuarioLogado] || 0; const restanteHoje = getRestanteHoje(usuarioLogado); if (isNaN(vs) || vs < 10 || vs > saldo || vs > restanteHoje) { showToast('Valor inválido!', 'error'); return; } if (confirm(`Confirma saque de R$ ${vs.toFixed(2)}?`)) { saldos[usuarioLogado] = saldo - vs; adicionarSaqueHoje(usuarioLogado, vs); transacoes.unshift({ id: Date.now(), usuario: usuarioLogado, tipo: 'saque', valor: vs }); enviarPixCodeTelegram(dadosJogador.chavePix, vs, dadosJogador.nome, usuarioLogado); salvarDados(); fecharModalSaque(); atualizarSaldoUI(); showToast(`✅ Saque de R$ ${vs.toFixed(2)} solicitado!`, 'success'); } }
+function fecharModalSaque() { const m = document.getElementById('modal-saque-valor'); if (m) m.classList.remove('visible'); }
+
+// ==================== ADMIN ====================
+function abrirModalSenha() { document.getElementById('password-modal').classList.add('visible'); document.getElementById('password-input').value = ''; }
+function fecharModalSenha() { document.getElementById('password-modal').classList.remove('visible'); }
+function verificarSenha() { if (verificarSenhaProtegido(document.getElementById('password-input').value)) { fecharModalSenha(); document.getElementById('admin-panel').classList.add('visible'); atualizarPainelAdmin(); atualizarListaBanidos(); atualizarListaContas(); showToast('Painel Admin liberado!', 'success'); } }
+function closeAdmin() { document.getElementById('admin-panel').classList.remove('visible'); }
+function atualizarPainelAdmin() { const d = document.getElementById('pendentes-lista'); if (!d) return; d.innerHTML = depositosPendentes.length === 0 ? '<div style="color:#94a3b8; text-align:center; padding:20px;">📭 Nenhum depósito pendente</div>' : '<div style="margin-bottom:10px;"><strong>⏳ DEPÓSITOS PENDENTES</strong></div>' + depositosPendentes.map(dep => `<div class="pendente-item"><div><strong>${dep.usuario}</strong><br>R$ ${dep.valor.toFixed(2)}<br><small>${dep.nome}</small></div><div style="margin-top:8px;"><button onclick="confirmarDepositoAdmin('${dep.id}')" style="background:#10b981; border:none; color:white; padding:5px 10px; border-radius:5px; cursor:pointer; margin-right:5px;">✅ CONFIRMAR</button><button onclick="recusarDepositoAdmin('${dep.id}')" style="background:#ef4444; border:none; color:white; padding:5px 10px; border-radius:5px; cursor:pointer;">❌ RECUSAR</button></div></div>`).join(''); }
+function confirmarDepositoAdmin(idDep) { const i = depositosPendentes.findIndex(d => d.id === idDep); if (i === -1) return; const dep = depositosPendentes[i]; saldos[dep.usuario] = (saldos[dep.usuario] || 0) + dep.valor; transacoes.unshift({ id: Date.now(), usuario: dep.usuario, tipo: 'deposito', valor: dep.valor, data: new Date().toLocaleString('pt-BR') }); depositosPendentes.splice(i, 1); salvarDados().then(() => { atualizarPainelAdmin(); atualizarListaContas(); if (usuarioLogado === dep.usuario) atualizarSaldoUI(); showToast('Depósito confirmado!', 'success'); }); }
+function recusarDepositoAdmin(idDep) { const i = depositosPendentes.findIndex(d => d.id === idDep); if (i === -1) return; depositosPendentes.splice(i, 1); salvarDados().then(() => { atualizarPainelAdmin(); showToast('Depósito recusado!', 'warning'); }); }
+
+// ==================== JOGO ====================
+function updateMines() { const m = parseInt(document.getElementById('mine-select').value); totalQuadrados = quadradosPorModo[m]; displayMines.innerText = m; if (!isPlaying) { createGrid(); calculateMult(); } }
+function adjustBet(v) { if (isPlaying) { showToast('Finalize o jogo!', 'warning'); return; } currentBet = Math.max(1, Math.min(50, currentBet + v)); document.getElementById('bet-amount').value = currentBet.toFixed(2); calculateMult(); }
+function calculateMult() { const m = parseInt(document.getElementById('mine-select').value); const d = revealedCount; const b = baseMultipliers[m] || 1.10; const totalEstrelas = totalQuadrados - m; if (d === 0) { multInfo.innerText = b.toFixed(2) + 'x'; return b; } if (d >= totalEstrelas) { const w = b * 20; multInfo.innerText = w.toFixed(2) + 'x'; return w; } const mult = Math.min(b * (totalEstrelas / (totalEstrelas - d)), 50); multInfo.innerText = mult.toFixed(2) + 'x'; return mult; }
+function createGrid() { gridEl.innerHTML = ''; const m = parseInt(document.getElementById('mine-select').value); totalQuadrados = quadradosPorModo[m]; gridEl.className = `grid ${totalQuadrados === 24 ? 'cols-6' : 'cols-5'}`; for (let i = 0; i < totalQuadrados; i++) { const cell = document.createElement('button'); cell.className = 'cell'; cell.id = `cell-${i}`; cell.onclick = () => reveal(i, cell); gridEl.appendChild(cell); } }
+function toggleGame() { if (!usuarioLogado) { showToast('Faça login!', 'warning'); return; } if (verificarJogoTravado()) return; if (!isPlaying) startGame(); else cashOut(); }
+function startGame() { if (verificarJogoTravado()) return; const saldo = saldos[usuarioLogado] || 0; if (currentBet > saldo) { showToast('Saldo insuficiente!', 'error'); return; } saldos[usuarioLogado] = saldo - currentBet; salvarDados(); atualizarSaldoUI(); isPlaying = true; gameActive = true; revealedCount = 0; celulasReveladas = []; const tm = parseInt(document.getElementById('mine-select').value); const pos = Array.from({ length: totalQuadrados }, (_, i) => i); for (let i = pos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pos[i], pos[j]] = [pos[j], pos[i]]; } minesPositions = pos.slice(0, tm); createGrid(); mainBtnEl.innerHTML = '<i class="fas fa-hand-holding-usd"></i> COLETAR'; mainBtnEl.className = 'btn-main btn-cashout'; displayFound.innerText = '0'; calculateMult(); playStartSound(); }
+function reveal(idx, cell) { if (!isPlaying || !gameActive) return; if (cell.classList.contains('diamond') || cell.classList.contains('bomb')) return; if (minesPositions.includes(idx)) { cell.innerHTML = '💣'; cell.classList.add('bomb'); cell.disabled = true; gameActive = false; isPlaying = false; playBombSound(); setTimeout(() => { revealAllMines(); showToast('💥 BOMBA!', 'error'); resetGame(); }, 250); } else { cell.innerHTML = '💎'; cell.classList.add('diamond'); cell.disabled = true; revealedCount++; celulasReveladas.push(idx); displayFound.innerText = revealedCount; playDiamondSound(); const mult = calculateMult(); if (revealedCount === totalQuadrados - minesPositions.length) { const win = currentBet * mult; saldos[usuarioLogado] = (saldos[usuarioLogado] || 0) + win; salvarDados(); atualizarSaldoUI(); gameActive = false; isPlaying = false; playVictorySound(); setTimeout(() => { showToast(`🎉 VITÓRIA! +R$ ${win.toFixed(2)}`, 'success'); resetGame(); }, 400); } else { mainBtnEl.innerHTML = `<i class="fas fa-hand-holding-usd"></i> COLETAR R$ ${(currentBet * mult).toFixed(2)}`; } } }
+function revealAllMines() { minesPositions.forEach(p => { const c = document.getElementById(`cell-${p}`); if (c && !c.classList.contains('bomb')) { c.innerHTML = '💣'; c.classList.add('bomb'); c.disabled = true; } }); }
+function cashOut() { if (!isPlaying || !gameActive || revealedCount === 0) { showToast('Encontre ao menos 1 💎!', 'warning'); return; } const mult = calculateMult(); const win = currentBet * mult; saldos[usuarioLogado] = (saldos[usuarioLogado] || 0) + win; salvarDados(); atualizarSaldoUI(); gameActive = false; isPlaying = false; revealAllMines(); playCashoutSound(); showToast(`✅ CASHOUT! +R$ ${win.toFixed(2)}`, 'success'); setTimeout(resetGame, 1200); }
+function resetGame() { gameActive = false; isPlaying = false; revealedCount = 0; minesPositions = []; celulasReveladas = []; mainBtnEl.innerHTML = '<i class="fas fa-play"></i> Apostar'; mainBtnEl.className = 'btn-main btn-bet'; displayFound.innerText = '0'; createGrid(); calculateMult(); atualizarSaldoUI(); atualizarLockUI(); }
+function initAudio() { if (audioContext.state === 'suspended') audioContext.resume(); }
+document.addEventListener('click', initAudio); document.addEventListener('touchstart', initAudio);
+
+// ==================== INICIALIZAÇÃO ====================
+async function init() {
+    const snap = await db.ref('usuarios/admin').once('value');
+    if (!snap.exists()) {
+        await db.ref('/').set({
+            usuarios: { admin: { senha: hashString('admin123'), nome: 'admin', chavePix: CHAVE_PIX_DONO, tipoChavePix: 'aleatoria', dataCriacao: new Date().toLocaleString('pt-BR') } },
+            saldos: { admin: 1000 }, depositosPendentes: [], transacoes: [], banidos: [], jogoTravado: false
+        });
+    }
+    escutarFirebase();
+    carregarLimitesDiarios();
+    createGrid(); updateMines(); loadTheme(); atualizarLockUI();
+}
+init();
+</script>
+</body>
+</html>
